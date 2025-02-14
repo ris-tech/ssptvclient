@@ -1,3 +1,4 @@
+.env
 /.phpunit.cache
 /node_modules
 /public/build
@@ -20,4 +21,3 @@ yarn-error.log
 /public/images/uploads
 /public/img/uploads/*.*
 /config/ssptvconfig.php
-.env
