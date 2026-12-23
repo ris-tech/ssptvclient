@@ -75,7 +75,8 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y \
     mariadb-server mariadb-client \
     supervisor \
     nodejs npm \
-    x11-xserver-utils
+    x11-xserver-utils \
+    cron
 
 info "Ermittle Betriebssystem und installiere PHP ..."
 CODENAME="$(. /etc/os-release 2>/dev/null; printf '%s' "${VERSION_CODENAME:-}")"
