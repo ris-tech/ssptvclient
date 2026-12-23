@@ -21,3 +21,5 @@ yarn-error.log
 /public/images/uploads
 /public/img/uploads/*.*
 /config/ssptvconfig.php
+/database/ssptvclient.sql
+.DS_Store

@@ -11,9 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('locations', function (Blueprint $table) {
-            $table->longText('tv_marquee')->after('detail')->nullable();
-        });
+        if (! Schema::hasColumn('locations', 'tv_marquee')) {
+            Schema::table('locations', function (Blueprint $table) {
+                $table->longText('tv_marquee')->after('detail')->nullable();
+            });
+        }
     }
 
     /**

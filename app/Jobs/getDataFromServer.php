@@ -59,14 +59,22 @@ class getDataFromServer implements ShouldQueue
         $ch = curl_init();
 
         $optArray = array(
-            CURLOPT_URL => env('APP_SERVER_URL').'/api/ssp/'.env('APP_SSP_URL'),
+            CURLOPT_URL => config('ssptvconfig.APP_SERVER_URL').'/api/ssp/'.config('ssptvconfig.APP_SSP_URL'),
             CURLOPT_RETURNTRANSFER => true
         );
 
         curl_setopt_array($ch, $optArray);
         $result = curl_exec($ch);
+        $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
         $processed = json_decode($result, true);
-         
+
+        if($result === false || $httpcode >= 400 || !is_array($processed)) {
+            Log::error('getDataFromServer: Abruf vom Server fehlgeschlagen (HTTP '.$httpcode.').');
+            return;
+        }
+
         $serverURL = $processed['url'];
         $imageURL = $processed['image_url'];
         $tv = $processed['tv'];

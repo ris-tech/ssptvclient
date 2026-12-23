@@ -134,7 +134,7 @@ $(document).ready(function () {
         var formDate = (now.getDate() < 10 ? "0" : "") +
             now.getDate() +
             "." +
-            (now.getMonth() < 10 ? "0" : "") +
+            ((now.getMonth()+1) < 10 ? "0" : "") +
             (now.getMonth()+1) +
             "." +now.getFullYear();
 

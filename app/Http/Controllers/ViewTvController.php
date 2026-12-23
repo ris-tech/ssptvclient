@@ -79,6 +79,9 @@ class ViewTvController extends Controller
         } else {
             getDataFromServer::dispatch();
             $tvs = Tv::where('location_id', $locationdata->id)->first();
+            if($tvs == null) {
+                return view('viewPanding');
+            }
             $locations = Location::where('id', $locationdata->id)->first();
 
             $slides = Slide::where('tv_id', $tvs->id)->with('slideImages')->orderBy('fb', 'desc')->orderBy('id', 'asc')->get();
@@ -176,8 +179,7 @@ class ViewTvController extends Controller
             }
 
             //dd(env('APP_SSP_URL'));
-            $getLocation = Location::where('name', config('ssptvconfig.APP_SSP_URL'))->first();
-            
+            $getLocation = Location::where('name', config('ssptvconfig.APP_SSP_URL'))->first() ?? new Location();
 
             if($getLocation->name != $location['name']) { $newData = true; }
             if($getLocation->street != $location['street']) { $newData = true; }
@@ -255,7 +257,7 @@ class ViewTvController extends Controller
                     }                
                 } else {
                     $cntSlides = Slide::where('fb', true)->count();
-                    if($cntSlides == 5) {
+                    if($cntSlides >= 5) {
                         $getFirstSlide = Slide::where('fb', true)->first();
                         $getFirstSlideImages = SlideImage::where('slide_id', $getFirstSlide->id)->get();
                         foreach($getFirstSlideImages as $images) {
@@ -274,7 +276,7 @@ class ViewTvController extends Controller
                             'sorting' => 0,
                         ]);
                         $newFbSlideData = true;
-                    } elseif($cntSlides < 5) {
+                    } else {
                         $fbSlideId = DB::table('slides')->insertGetId([
                             'originalId' => $fbSlide['post_id'],
                             'permalink' => $fbSlide['permalink'],

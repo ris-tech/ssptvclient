@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 class NewData extends Model
 {
     use HasFactory;
+
+    protected $table = 'new_data';
   
     /**
      * The attributes that are mass assignable.

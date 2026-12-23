@@ -11,9 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('locations', function (Blueprint $table) {
-            $table->longText('detail')->nullable();
-        });
+        // `detail` wurde bereits in create_locations_table angelegt;
+        // diese Migration ist ein historisches Duplikat und hat keine Wirkung.
     }
 
     /**

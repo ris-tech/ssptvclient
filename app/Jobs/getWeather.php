@@ -42,14 +42,23 @@ class getWeather implements ShouldQueue
                 $ch = curl_init();
 
                 $optArray = array(
-                    CURLOPT_URL => 'https://api.weatherapi.com/v1/forecast.json?days=3&key=4822b5df59394b588d7150912242904&q='.$location->name.',Serbia&aqi=no&lang=sr',
+                    CURLOPT_URL => 'https://api.weatherapi.com/v1/forecast.json?days=3&key='.config('ssptvconfig.WEATHER_API_KEY').'&q='.$location->name.',Serbia&aqi=no&lang=sr',
                     CURLOPT_RETURNTRANSFER => true
                 );
 
                 curl_setopt_array($ch, $optArray);
                 $result = curl_exec($ch);
                 $processed = json_decode($result, true);
-            
+
+                if($result === false || !is_array($processed) || !isset($processed['forecast']['forecastday'])) {
+                    Log::build([
+                        'driver' => 'single',
+                        'path' => storage_path('logs/weather.log'),
+                    ])->error('Failed load weather API for location '.$location->name.'!');
+                    continue;
+                }
+
+                $data = [];
                 foreach($processed['forecast']['forecastday'] as $forecast) {
                     foreach($forecast['hour'] as $hour) {
                         $stepeni = strval($hour['temp_c']);
@@ -63,23 +72,12 @@ class getWeather implements ShouldQueue
                         ];
                     }
                 }
-                Weather::insert(
-                    $data
-                );
+                Weather::insert($data);
 
-                
-                if ($processed === false) {
-                    echo "Failed loading resource: ";
-                    Log::build([
-                        'driver' => 'single',
-                        'path' => storage_path('logs/weather.log'),
-                    ])->error('Failed load weather API for location '.$location->name.'!');
-                } else {
-                    Log::build([
-                        'driver' => 'single',
-                        'path' => storage_path('logs/weather.log'),
-                    ])->info('Weather for location '.$location->name.' is storred');
-                }
+                Log::build([
+                    'driver' => 'single',
+                    'path' => storage_path('logs/weather.log'),
+                ])->info('Weather for location '.$location->name.' is storred');
             } else {
                 Log::build([
                     'driver' => 'single',
