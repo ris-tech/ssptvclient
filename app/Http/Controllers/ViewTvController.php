@@ -52,7 +52,14 @@ class ViewTvController extends Controller
     }
     public function getWeatherData(Request $request): JsonResponse
     {
-        $weather = Weather::where('location_id', $request->locationId)->where('vreme', date('Y-m-d H:00:00'))->first();
+        // Letzter verfügbarer Wetterdatensatz (bis jetzt) des Standorts.
+        // Robuster als exakter Stunden-Match: liefert auch am Stundenrand bzw.
+        // bei kleinen Zeitzonen-Abweichungen immer einen sinnvollen Wert.
+        $weather = Weather::where('location_id', $request->locationId)
+            ->where('vreme', '<=', now())
+            ->orderBy('vreme', 'desc')
+            ->first();
+
         return response()->json($weather);
     }
 
