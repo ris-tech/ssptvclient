@@ -333,6 +333,8 @@ if [[ -z "$BROWSER" ]]; then
     exit 1
 fi
 
+URL="http://www.ssptvclient"
+
 ARGS=( --kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
        --disable-pinch --overscroll-history-navigation=0 --incognito )
 
@@ -341,7 +343,20 @@ if [[ $EUID -eq 0 ]]; then
     ARGS+=( --no-sandbox )
 fi
 
-exec "$BROWSER" "${ARGS[@]}" http://www.ssptvclient
+# Nach einem Neustart braucht Apache evtl. ein paar Sekunden, um hochzufahren.
+# Bis zu ~2 Minuten warten, bis die Seite erreichbar ist.
+for _ in $(seq 1 60); do
+    if curl -fsS --max-time 2 "$URL" >/dev/null 2>&1; then
+        break
+    fi
+    sleep 2
+done
+
+# Browser starten und bei einem Absturz automatisch neu starten.
+while true; do
+    "$BROWSER" "${ARGS[@]}" "$URL"
+    sleep 3
+done
 KIOSK
 chmod +x /opt/ssptvclient/kiosk.sh
 
