@@ -24,7 +24,6 @@ set -euo pipefail
 REPO_URL="https://github.com/ris-tech/ssptvclient.git"
 BRANCH="main"
 APP_DIR="/var/www/ssptvclient"
-PHP_VER="8.2"              # Raspberry Pi OS Bookworm liefert PHP 8.2
 DB_NAME="ssptvclient"
 DB_USER="dbadm"
 CENTRAL_SERVER="https://muptv.ris-tech.de"   # zentraler CMS-Server
@@ -69,19 +68,47 @@ info "Konfigurierter Standort: ${SSP_URL}"
 info "Aktualisiere Paketlisten ..."
 apt-get update -y
 
-info "Installiere Systempakete (Apache, MariaDB, PHP, Node, Supervisor, Git) ..."
+info "Installiere Systempakete (Apache, MariaDB, Node, Supervisor, Git) ..."
 DEBIAN_FRONTEND=noninteractive apt-get install -y \
-    git curl wget unzip ca-certificates \
+    git curl wget unzip ca-certificates gnupg lsb-release \
     apache2 \
     mariadb-server mariadb-client \
     supervisor \
     nodejs npm \
-    x11-xserver-utils \
-    libapache2-mod-"php${PHP_VER}" \
-    "php${PHP_VER}" "php${PHP_VER}-cli" "php${PHP_VER}-common" \
-    "php${PHP_VER}-mysql" "php${PHP_VER}-mbstring" "php${PHP_VER}-xml" \
-    "php${PHP_VER}-curl" "php${PHP_VER}-bcmath" "php${PHP_VER}-zip" \
-    "php${PHP_VER}-gd" "php${PHP_VER}-intl"
+    x11-xserver-utils
+
+info "Ermittle Betriebssystem und installiere PHP ..."
+CODENAME="$(. /etc/os-release 2>/dev/null; printf '%s' "${VERSION_CODENAME:-}")"
+info "OS-Codename: ${CODENAME} ($(uname -m))"
+
+case "$CODENAME" in
+    bullseye)
+        # Debian 11 / Raspberry Pi OS Legacy liefert nur PHP 7.4 nativ.
+        # Laravel 10 benötigt PHP >= 8.1 → PHP 8.2 aus dem Sury-Repository.
+        warn "Debian 11 (Bullseye) erkannt: installiere PHP 8.2 aus dem Sury-Repository."
+        curl -fsSL https://packages.sury.org/php/apt.gpg | gpg --dearmor -o /etc/apt/trusted.gpg.d/php.gpg
+        echo "deb https://packages.sury.org/php/ ${CODENAME} main" > /etc/apt/sources.list.d/php.list
+        apt-get update -y
+        PHP_PKGS=(php8.2 php8.2-cli php8.2-common php8.2-mysql php8.2-mbstring php8.2-xml \
+                  php8.2-curl php8.2-bcmath php8.2-zip php8.2-gd php8.2-intl libapache2-mod-php8.2)
+        ;;
+    *)
+        # Debian 12 (bookworm) und neuer: native PHP-Version über unversionierte
+        # Meta-Pakete installieren (php, php-cli, php-mysql, ... → php8.2 bzw. neuer).
+        PHP_PKGS=(php php-cli php-common php-mysql php-mbstring php-xml \
+                  php-curl php-bcmath php-zip php-gd php-intl libapache2-mod-php)
+        ;;
+esac
+
+if ! DEBIAN_FRONTEND=noninteractive apt-get install -y "${PHP_PKGS[@]}"; then
+    fail "PHP-Installation fehlgeschlagen. Empfohlen: Raspberry Pi OS Bookworm (64-bit) verwenden."
+fi
+
+# Sicherstellen, dass die PHP-Version für Laravel 10 ausreicht (>= 8.1)
+if ! php -r 'exit(version_compare(PHP_VERSION, "8.1.0", ">=") ? 0 : 1);'; then
+    PHPV="$(php -r 'echo PHP_VERSION;')"
+    fail "PHP ${PHPV} ist zu alt (benötigt >= 8.1). Bitte Raspberry Pi OS Bookworm (64-bit) verwenden."
+fi
 
 info "Installiere Chromium (Kiosk-Browser) ..."
 if ! DEBIAN_FRONTEND=noninteractive apt-get install -y chromium-browser; then
