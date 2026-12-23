@@ -262,6 +262,9 @@ a2ensite ssptvclient.conf >/dev/null
 if ! grep -q "www.ssptvclient" /etc/hosts; then
     echo "127.0.0.1 www.ssptvclient ssptvclient" >> /etc/hosts
 fi
+if ! getent hosts www.ssptvclient >/dev/null 2>&1; then
+    fail "www.ssptvclient lässt sich nicht auflösen – bitte manuell prüfen (/etc/hosts)."
+fi
 
 systemctl enable apache2 >/dev/null
 systemctl restart apache2
