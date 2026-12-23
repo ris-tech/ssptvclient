@@ -24,10 +24,7 @@ $(document).ready(function () {
         crossDomain: true,
         dataType: 'json',
         success: function(result){   
-            //console.log('Weather');
-            //console.log(result);
-            //console.log(result.length);
-            if(typeof result.length === "undefined") {
+            if (result == null || typeof result.vremetext === "undefined") {
                 $('.weather-desc').html(latinToCyrillic('Nema podataka'));
             } else {
                 $('.weather-desc').html(latinToCyrillic(result.vremetext));  
@@ -50,10 +47,14 @@ $(document).ready(function () {
             crossDomain: true,
             dataType: 'json',
             success: function(result){   
-                $('.weather-desc').html(latinToCyrillic(result.vremetext));  
-                $('.weather-degreece').html(result.stepeni+' C°');  
-                $('.weather-icon').html('<img src="'+window.weatherIconPath+'/'+result.icon+'">');      
-                $('.weather-place').html(latinToCyrillic(window.tvLocationName));
+                if (result == null || typeof result.vremetext === "undefined") {
+                    $('.weather-desc').html(latinToCyrillic('Nema podataka'));
+                } else {
+                    $('.weather-desc').html(latinToCyrillic(result.vremetext));  
+                    $('.weather-degreece').html(result.stepeni+' C°');  
+                    $('.weather-icon').html('<img src="'+window.weatherIconPath+'/'+result.icon+'">');      
+                    $('.weather-place').html(latinToCyrillic(window.tvLocationName));
+                }
             }
         });
         setTimeout(() => {
