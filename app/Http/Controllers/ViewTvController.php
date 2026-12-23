@@ -60,6 +60,14 @@ class ViewTvController extends Controller
             ->orderBy('vreme', 'desc')
             ->first();
 
+        // Fallback: liegt die Prognose vollständig in der Zukunft (z. B. direkt
+        // nach einem Forecast-Update/Stundenwechsel), nimm die früheste Stunde.
+        if ($weather === null) {
+            $weather = Weather::where('location_id', $request->locationId)
+                ->orderBy('vreme', 'asc')
+                ->first();
+        }
+
         return response()->json($weather);
     }
 
