@@ -20,6 +20,7 @@ yarn-error.log
 /public/images/uploads/fb
 /public/images/uploads
 /public/img/uploads/*.*
+/public/assets/img/uploads/
 /config/ssptvconfig.php
 /database/ssptvclient.sql
 .DS_Store
