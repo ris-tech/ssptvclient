@@ -180,7 +180,7 @@ fi
 DB_PASS="$(openssl rand -hex 16)"
 
 sed -i \
-    -e "s|^APP_URL=.*|APP_URL=http://www.ssptvclient|" \
+    -e "s|^APP_URL=.*|APP_URL=http://localhost|" \
     -e "s|^APP_SSP_URL=.*|APP_SSP_URL=${SSP_URL}|" \
     -e "s|^APP_SERVER_URL=.*|APP_SERVER_URL=${CENTRAL_SERVER}|" \
     -e "s|^APP_ENV=.*|APP_ENV=production|" \
@@ -239,7 +239,7 @@ info "Richte Apache-VirtualHost 'www.ssptvclient' ein ..."
 cat > /etc/apache2/sites-available/ssptvclient.conf <<APACHE
 <VirtualHost *:80>
     ServerName www.ssptvclient
-    ServerAlias ssptvclient
+    ServerAlias ssptvclient localhost 127.0.0.1
 
     DocumentRoot ${APP_DIR}/public
 
@@ -259,12 +259,12 @@ a2dissite 000-default.conf >/dev/null || true
 a2ensite ssptvclient.conf >/dev/null
 
 # Hostname-Auflösung lokal sicherstellen
+# Optionaler Comfort-Hostname (der Kiosk nutzt unten http://localhost und braucht ihn nicht)
 if ! grep -q "www.ssptvclient" /etc/hosts; then
-    echo "127.0.0.1 www.ssptvclient ssptvclient" >> /etc/hosts
+    echo "127.0.0.1 www.ssptvclient ssptvclient" >> /etc/hosts || true
 fi
-if ! getent hosts www.ssptvclient >/dev/null 2>&1; then
-    fail "www.ssptvclient lässt sich nicht auflösen – bitte manuell prüfen (/etc/hosts)."
-fi
+getent hosts www.ssptvclient >/dev/null 2>&1 || \
+    warn "www.ssptvclient nicht auflösbar – der Kiosk verwendet deshalb http://localhost."
 
 systemctl enable apache2 >/dev/null
 systemctl restart apache2
@@ -336,7 +336,7 @@ if [[ -z "$BROWSER" ]]; then
     exit 1
 fi
 
-URL="http://www.ssptvclient"
+URL="http://localhost"
 
 ARGS=( --kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
        --disable-pinch --overscroll-history-navigation=0 --incognito )
@@ -382,7 +382,7 @@ echo "======================================================"
 echo "  Installation abgeschlossen!"
 echo "======================================================"
 echo "  Location  : ${SSP_URL}"
-echo "  URL       : http://www.ssptvclient  (→ /${SSP_URL})"
+echo "  URL       : http://localhost  (→ /${SSP_URL})"
 echo "  Datenbank : ${DB_NAME} (Benutzer ${DB_USER})"
 echo
 warn "Chromium/Kiosk startet automatisch beim nächsten GUI-Login."
