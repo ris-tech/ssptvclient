@@ -308,14 +308,23 @@ xset s off 2>/dev/null || true
 xset -dpms 2>/dev/null || true
 xset s noblank 2>/dev/null || true
 
-# Verfügbaren Browser ermitteln (chromium-browser, chromium oder google-chrome)
+# Verfügbaren Browser ermitteln (per Name oder absolutem Pfad)
 BROWSER=""
 for B in chromium-browser chromium google-chrome; do
     if command -v "$B" >/dev/null 2>&1; then
-        BROWSER="$B"
+        BROWSER="$(command -v "$B")"
         break
     fi
 done
+if [[ -z "$BROWSER" ]]; then
+    for P in /usr/bin/chromium-browser /usr/bin/chromium /usr/bin/google-chrome \
+             /usr/lib/chromium/chromium /snap/bin/chromium; do
+        if [[ -x "$P" ]]; then
+            BROWSER="$P"
+            break
+        fi
+    done
+fi
 
 if [[ -z "$BROWSER" ]]; then
     echo "Kein Browser gefunden (chromium-browser/chromium)." >&2
