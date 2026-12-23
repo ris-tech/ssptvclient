@@ -259,6 +259,19 @@ a2dissite 000-default.conf >/dev/null || true
 a2ensite ssptvclient.conf >/dev/null
 
 # Hostname-Auflösung lokal sicherstellen
+# cloud-init (Ubuntu & Co.) verwaltet /etc/hosts standardmäßig und überschreibt
+# manuelle Einträge beim Boot. Das deaktivieren, sonst verschwindet www.ssptvclient.
+if [[ -f /etc/cloud/cloud.cfg ]]; then
+    info "cloud-init erkannt: /etc/hosts-Verwaltung deaktivieren ..."
+    # Modul "update_etc_hosts" aus der Modul-Liste nehmen (idempotent)
+    sed -i -E 's/^[[:space:]]*-[[:space:]]*update_etc_hosts[[:space:]]*$/#&/' /etc/cloud/cloud.cfg
+    # Explizit abschalten (hat Vorrang vor einer ggf. gesetzten Option)
+    mkdir -p /etc/cloud/cloud.cfg.d
+    if [[ ! -f /etc/cloud/cloud.cfg.d/99-ssptvclient.cfg ]]; then
+        printf '#cloud-config\nmanage_etc_hosts: false\n' > /etc/cloud/cloud.cfg.d/99-ssptvclient.cfg
+    fi
+fi
+
 # Optionaler Comfort-Hostname (der Kiosk nutzt unten http://localhost und braucht ihn nicht)
 if ! grep -q "www.ssptvclient" /etc/hosts; then
     echo "127.0.0.1 www.ssptvclient ssptvclient" >> /etc/hosts || true
