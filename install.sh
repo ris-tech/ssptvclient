@@ -151,7 +151,13 @@ fi
 cd "$APP_DIR"
 
 info "Installiere Composer-Pakete ..."
-composer install --no-dev --optimize-autoloader --no-interaction
+# Composer läuft als root → Ausführung von Plugins erlauben
+export COMPOSER_ALLOW_SUPERUSER=1
+# Das Lockfile ist für PHP <= 8.2 erzeugt (einige Pakete wie nette/schema haben
+# einen "< 8.3"-Bound). Auf neueren PHP-Versionen (8.3/8.4/…) nur den
+# PHP-Versions-Check überspringen, damit das vorhandene, getestete Lockfile
+# unverändert installiert wird (kein composer update nötig).
+composer install --no-dev --optimize-autoloader --no-interaction --ignore-platform-req=php
 
 info "Installiere npm-Pakete ..."
 npm ci --no-audit --no-fund || npm install --no-audit --no-fund
