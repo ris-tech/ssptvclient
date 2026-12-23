@@ -111,9 +111,12 @@ if ! php -r 'exit(version_compare(PHP_VERSION, "8.1.0", ">=") ? 0 : 1);'; then
 fi
 
 info "Installiere Chromium (Kiosk-Browser) ..."
-if ! DEBIAN_FRONTEND=noninteractive apt-get install -y chromium-browser; then
-    DEBIAN_FRONTEND=noninteractive apt-get install -y chromium || \
-        warn "Chromium konnte nicht installiert werden – bitte Chromium manuell nachinstallieren."
+if ! DEBIAN_FRONTEND=noninteractive apt-get install -y chromium-browser 2>/dev/null; then
+    if ! DEBIAN_FRONTEND=noninteractive apt-get install -y chromium 2>/dev/null; then
+        warn "Chromium war weder als 'chromium-browser' noch als 'chromium' verfügbar."
+        warn "Alternativ einen anderen Browser nutzen (z. B. 'apt-get install firefox-esr'),"
+        warn "oder Chromium manuell nachinstallieren."
+    fi
 fi
 
 ###############################################################################
@@ -305,16 +308,30 @@ xset s off 2>/dev/null || true
 xset -dpms 2>/dev/null || true
 xset s noblank 2>/dev/null || true
 
-# Chromium im Kiosk-Modus starten; bei Crash wird er ggf. manuell neu gestartet
-exec chromium-browser \
-    --kiosk \
-    --noerrdialogs \
-    --disable-infobars \
-    --disable-session-crashed-bubble \
-    --disable-pinch \
-    --overscroll-history-navigation=0 \
-    --incognito \
-    http://www.ssptvclient
+# Verfügbaren Browser ermitteln (chromium-browser, chromium oder google-chrome)
+BROWSER=""
+for B in chromium-browser chromium google-chrome; do
+    if command -v "$B" >/dev/null 2>&1; then
+        BROWSER="$B"
+        break
+    fi
+done
+
+if [[ -z "$BROWSER" ]]; then
+    echo "Kein Browser gefunden (chromium-browser/chromium)." >&2
+    echo "Installieren mit: sudo apt-get install -y chromium-browser   (oder: chromium)" >&2
+    exit 1
+fi
+
+ARGS=( --kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
+       --disable-pinch --overscroll-history-navigation=0 --incognito )
+
+# Chromium verweigert als root ohne --no-sandbox den Start
+if [[ $EUID -eq 0 ]]; then
+    ARGS+=( --no-sandbox )
+fi
+
+exec "$BROWSER" "${ARGS[@]}" http://www.ssptvclient
 KIOSK
 chmod +x /opt/ssptvclient/kiosk.sh
 
