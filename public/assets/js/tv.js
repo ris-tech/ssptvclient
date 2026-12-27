@@ -97,8 +97,32 @@ $(document).ready(function () {
         }, 1000);
     }
 
-    function chkNewData(){
+    let currentlyInMaintenance = false;
+
+    function chkMaintenance(){
         if(navigator.onLine) {
+            $.ajax({
+                url: window.maintenanceUrl,
+                method: 'GET',
+                dataType: 'json',
+                success: function(result){
+                    const inMaint = (result && result.maintenance === true);
+                    if(inMaint && !currentlyInMaintenance) {
+                        currentlyInMaintenance = true;
+                        $('.maintenanceOverlay').fadeIn(200);
+                    } else if(!inMaint && currentlyInMaintenance) {
+                        window.location.reload();
+                    }
+                }
+            });
+        }
+        setTimeout(() => {
+            chkMaintenance();
+        }, 8000);
+    }
+
+    function chkNewData(){
+        if(navigator.onLine && !currentlyInMaintenance) {
             $.ajaxSetup({
                 headers: {
                     'X-CSRF-TOKEN': window.csrf_token
@@ -126,6 +150,7 @@ $(document).ready(function () {
     }
 
     chkNewData();
+    chkMaintenance();
     isInternetConnected();
 
 

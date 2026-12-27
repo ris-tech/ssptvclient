@@ -71,6 +71,13 @@ class ViewTvController extends Controller
         return response()->json($weather);
     }
 
+    public function maintenance(Request $request): JsonResponse
+    {
+        return response()->json([
+            'maintenance' => file_exists(storage_path('framework/update-in-progress')),
+        ]);
+    }
+
     public function getUpdatedData(Request $request): JsonResponse
     {
         $updated = NewData::first();
@@ -179,19 +186,6 @@ class ViewTvController extends Controller
             $weather = $processed['weather'];
             $marquee = $processed['marquee'];
             $newData = false;
-            $pulled = false;
-            if($needPull) {
-                exec('cd /var/www/html/ssptvclient && git pull 2>&1', $output);
-                
-                if($output[0] != 'Already up to date.') {
-                    Log::build([
-                        'driver' => 'single',
-                        'path' => storage_path('logs/git.log'),
-                    ])->info('Updated');
-                    $pulled = true;
-                    //return response()->json(['status' => 'yes', 'what' => 'git pull']);
-                }
-            }
 
             //dd(env('APP_SSP_URL'));
             $getLocation = Location::where('name', config('ssptvconfig.APP_SSP_URL'))->first() ?? new Location();
@@ -429,7 +423,6 @@ class ViewTvController extends Controller
             
             
             
-            if($pulled) { $what = 'git pulled'; }
             if($newData) { $what = 'newData'; }
             if($newSlideData) { $what = 'newSlideData'; }
             if($newFbSlideData) { $what = 'newFbSlideData'; }
@@ -443,7 +436,7 @@ class ViewTvController extends Controller
             }
 
 
-            if($pulled || $newData || $newSlideData || $newFbSlideData || $newSlideImageData || $erasedSlideImagesState) {
+            if($newData || $newSlideData || $newFbSlideData || $newSlideImageData || $erasedSlideImagesState) {
                 return response()->json(['status' => 'yes', 'what' => $what]);
             } else {
                 return response()->json(['status' => 'no']);

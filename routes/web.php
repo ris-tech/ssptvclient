@@ -20,3 +20,4 @@ Route::get('/chk/getUpdatedData/', [ViewTvController::class, 'getUpdatedData'])-
 Route::get('/chk/NewData/', [ViewTvController::class, 'NewData'])->name('getNewData');
 Route::get('/chk/getSlideIds/', [ViewTvController::class, 'getSlideIds'])->name('getSlideIds');
 Route::post('/chk/getCurrentSlide/', [ViewTvController::class, 'getCurrentSlide'])->name('getCurrentSlide');
+Route::get('/chk/maintenance/', [ViewTvController::class, 'maintenance'])->name('maintenance');

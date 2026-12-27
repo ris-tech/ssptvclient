@@ -29,6 +29,7 @@
         window.getCurrentSlide = '{{route("getCurrentSlide")}}';
         window.slideIds = '{{$slideIds}}';
         window.getUpdatedData = '{{route("getUpdatedData")}}';
+        window.maintenanceUrl = '{{route("maintenance")}}';
         window.imgPath = "{{asset('assets/img')}}";
     </script>
     <link rel="stylesheet" href="{{asset('assets/css/view.css')}}" />
@@ -39,6 +40,13 @@
     </div>
     <div class="onlinebar position-absolute m-0 p-0 bg-success w-100" style="z-index:50000;height:3px;">
         
+    </div>
+    <div class="maintenanceOverlay position-fixed top-0 start-0 w-100 h-100 text-center text-light" style="display:none; background:rgba(0,0,30,0.92); z-index:999999;">
+        <div class="position-absolute top-50 start-50 translate-middle">
+            <div class="spinner-border text-light" style="width:4rem;height:4rem;" role="status"></div>
+            <div class="fs-1 fw-bold mt-4">Ажурирање у току…</div>
+            <div class="fs-5 mt-2">Молимо сачекајте – страница ће се аутоматски поново учитати.</div>
+        </div>
     </div>
     <div id="app m-0 p-0">
         <main class="p-0 m-0">

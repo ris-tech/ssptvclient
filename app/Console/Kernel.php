@@ -12,7 +12,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // GitHub-Update-Checker: prüft alle 5 Minuten auf Änderungen.
+        $schedule->command('ssp:update')->everyFiveMinutes();
     }
 
     /**

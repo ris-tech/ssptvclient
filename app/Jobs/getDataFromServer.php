@@ -279,9 +279,6 @@ class getDataFromServer implements ShouldQueue
                 'stepeni' => $weatherData['stepeni'],
             ]);
         }
-        if($needPull) {
-            exec("git pull");
-        }
     }
     
 }
