@@ -1,49 +1,341 @@
-html, body { height: 100%; overflow: hidden;}
+/* ==========================================================================
+   SSP TV Client - Fullscreen TV view
+   ========================================================================== */
 
-.weatherwidget-io-frame, .weatherwidget-io {
-
-    height:100% !important;
-}
-.marquee-parent {
-    position: relative;
-    width: 100%;
-    overflow: hidden; 
-    height: 65px;
-}
-.marquee-child {
-    display: block;
-    position: absolute;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    line-height: 2.5em;
+html, body {
+    height: 100%;
     overflow: hidden;
-    animation: marquee 30s linear infinite; /* change 5s value to your desired speed */
-}
-.marquee-child:hover {
-    animation-play-state: paused;
-    cursor: pointer;
-}
-@keyframes marquee {
-    0% {
-        left: 100%;
-    }
-    100% {
-        left: -147px; /* same as your text width */
-    }
+    margin: 0;
+    padding: 0;
+    background: #0b1730;
+    font-family: 'Inter', 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
+.tv-viewport {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(135deg, #e8eeff 0%, #ffffff 42%, #edf2ff 100%);
+}
 
+.tv-viewport::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(700px 420px at 100% 0%, rgba(47, 91, 255, .14), transparent 70%),
+        radial-gradient(600px 420px at 0% 100%, rgba(242, 183, 5, .12), transparent 70%);
+    pointer-events: none;
+}
 
+.tv-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    container-type: inline-size;
+}
 
+.tv-stage-header {
+    height: 11%;
+    padding: 0 2.4cqw;
+    display: flex;
+    align-items: center;
+    background: rgba(255, 255, 255, .94);
+    border-bottom: 1px solid rgba(12, 26, 54, .08);
+    box-shadow: 0 2px 18px rgba(12, 26, 54, .07);
+    z-index: 3;
+}
+
+.tv-stage-body {
+    position: relative;
+    flex: 1 1 auto;
+    padding: 1.6cqw 2.4cqw;
+    min-height: 0;
+}
+
+/* Single dynamic slide (client fetches one slide at a time) */
+.tv-stage-body .mySlidesContainer {
+    position: absolute;
+    inset: 1.6cqw 2.4cqw;
+    display: flex;
+    gap: 2cqw;
+    align-items: stretch;
+}
+
+.tv-stage-body .mySlidesText-container {
+    flex: 1 1 50%;
+    width: 50%;
+    min-width: 0;
+    height: 100%;
+    padding: 2.4cqw 2.6cqw;
+    border-radius: 1.4cqw;
+    background-color: rgba(255, 255, 255, .94);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, .7);
+    box-shadow: 0 12px 40px rgba(12, 26, 54, .14);
+    overflow: hidden;
+    z-index: 0;
+}
 
 .mySlidesText {
+    display: block;
+    height: 100%;
     overflow-y: hidden;
+    font-size: 1cqw;
+    line-height: 1.55;
+    color: #1b2438;
 }
 
-.mySlidesText-container {
-    background-color: rgba(255,255,255,0.95);
-    z-index:0;
+.mySlidesText .slide-title {
+    font-size: 1.5cqw;
+    line-height: 1.25;
+    font-weight: 800;
+    color: #0c1a36;
+    margin-bottom: 1.2cqw;
+    letter-spacing: -.01em;
+}
+
+.mySlidesText .slideContent { font-size: 1cqw; }
+.mySlidesText .slideContent p { margin: 0 0 .7cqw; }
+
+.tv-stage-body .mySlidesImage-container {
+    flex: 1 1 50%;
+    width: 50%;
+    min-width: 0;
+    position: relative;
+}
+
+.tv-stage-body .slide-images {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.tv-stage-body .slide-images img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 1.4cqw;
+    filter: drop-shadow(0 18px 34px rgba(12, 26, 54, .18));
+}
+
+.tv-stage-ticker {
+    height: 10%;
+    display: flex;
+    align-items: center;
+    background: linear-gradient(90deg, #0c1a36 0%, #17346e 70%, #2246a8 100%);
+    color: #fff;
     overflow: hidden;
-    height:100%;
+    z-index: 3;
+    box-shadow: 0 -4px 24px rgba(12, 26, 54, .16);
 }
 
+/* ---------- Header ---------- */
+.tv-header {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 1.2cqw;
+    height: 100%;
+    width: 100%;
+    flex: 1 1 auto;
+}
+.tv-header-logo {
+    flex: 0 0 auto;
+    height: 76%;
+    max-height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.tv-header-logo img { max-height: 100%; max-width: 100%; object-fit: contain; }
+.tv-header-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 2.35cqw;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    color: #0c1a36;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.tv-header-meta {
+    flex: 0 0 17cqw;
+    width: 17cqw;
+    font-size: 1.35cqw;
+    font-weight: 600;
+    color: #34405a;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.tv-header-meta .datecont, .tv-header-meta .timecont { font-weight: 800; color: #0c1a36; }
+.tv-header-weather {
+    flex: 0 0 auto;
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .9cqw;
+    padding: .6cqw 1.1cqw;
+    border-radius: 1cqw;
+    background: rgba(238, 242, 255, .85);
+    border: 1px solid rgba(47, 91, 255, .12);
+}
+.tv-weather-place { font-size: 1.35cqw; font-weight: 800; color: #0c1a36; white-space: nowrap; }
+.tv-weather-desc { font-size: 1.15cqw; font-weight: 600; color: #5a6682; white-space: nowrap; }
+.tv-weather-degreece { font-size: 1.55cqw; font-weight: 800; color: #2246d6; white-space: nowrap; }
+.tv-weather-icon img { width: 3.4cqw; height: 3.4cqw; object-fit: contain; display: block; }
+
+/* ---------- Ticker ---------- */
+.tv-ticker {
+    display: flex;
+    align-items: center;
+    gap: 1.4cqw;
+    width: 100%;
+    height: 100%;
+    padding: 0 2cqw;
+    overflow: hidden;
+}
+.tv-ticker-label {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: .6cqw;
+    font-size: 1.05cqw;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #0c1a36;
+    background: #f2b705;
+    padding: .55cqw 1.1cqw;
+    border-radius: .7cqw;
+}
+.tv-ticker-marquee {
+    flex: 1 1 auto;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 1.85cqw;
+    font-weight: 700;
+}
+.tv-ticker-marquee marquee { display: block; }
+
+/* ---------- QR code (Facebook permalink) ---------- */
+.tv-stage-body .qrcode {
+    position: absolute;
+    right: 1.2cqw;
+    bottom: 1.2cqw;
+    z-index: 8;
+    width: 8.2cqw;
+    height: 8.2cqw;
+    min-width: 96px;
+    min-height: 96px;
+    padding: .5cqw;
+    border-radius: 1cqw;
+    background: #fff;
+    box-shadow: 0 10px 28px rgba(12, 26, 54, .22);
+}
+.tv-stage-body .qrcode:empty { display: none; }
+.tv-stage-body .qrcode canvas,
+.tv-stage-body .qrcode img {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+    border-radius: .5cqw;
+}
+
+/* ---------- Status / maintenance overlays ---------- */
+.onlinebar {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    z-index: 50000;
+}
+.onlinebar.bg-success { background: #10b981 !important; }
+.onlinebar.bg-danger { background: #ef4444 !important; }
+
+.updateBar {
+    position: fixed !important;
+    top: 18px;
+    right: 18px;
+    z-index: 50000;
+    padding: 8px 16px !important;
+    margin: 0 !important;
+    border-radius: 999px;
+    background: #10b981 !important;
+    color: #fff !important;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    box-shadow: 0 10px 24px rgba(16, 185, 129, .3);
+}
+
+.maintenanceOverlay {
+    position: fixed !important;
+    inset: 0;
+    z-index: 999999 !important;
+    background: rgba(8, 16, 34, .94) !important;
+}
+.maintenanceOverlay .spinner-border { color: #f2b705; }
+.maintenanceOverlay .fs-1 { font-weight: 800; }
+.maintenanceOverlay .fs-5 { color: rgba(232, 237, 249, .7); }
+
+/* ---------- Pending / loading screen ---------- */
+.tv-pending-wrapper {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: linear-gradient(135deg, #08142c 0%, #12264e 55%, #1c3f8f 100%);
+}
+.tv-pending-card {
+    width: 100%;
+    max-width: 560px;
+    background: #fff;
+    border-radius: 24px;
+    padding: 42px 34px;
+    text-align: center;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .35);
+}
+.tv-pending-card .pending-icon {
+    width: 74px;
+    height: 74px;
+    margin: 0 auto 18px;
+    border-radius: 20px;
+    background: #eef2ff;
+    color: #2246d6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+}
+.tv-pending-card h1 {
+    font-size: 24px;
+    font-weight: 800;
+    color: #0c1a36;
+    margin: 0 0 8px;
+}
+.tv-pending-card p {
+    color: #6b758c;
+    font-size: 14px;
+    margin: 0 0 22px;
+}
+.tv-pending-card .progress {
+    height: 8px;
+    border-radius: 999px;
+    background: #eef1f7;
+    overflow: hidden;
+}
+.tv-pending-card .progress-bar {
+    background: linear-gradient(90deg, #2f5bff, #2246d6);
+}

@@ -1,12 +1,23 @@
 //const { time } = require("console");
 function latinToCyrillic(latinStr) {
-    var ss=["B","b","V","v","G","g","D","d","Đ","đ","Ž","ž","Z","z","I","i","L","l","LJ","Lj","lj","N","n","NJ","Nj","nj","P","p","R","r","S","s","Ć","ć","Č","č","U","u","F","f","C","c","Š","š"];
-    var cyr=["Б","б","В","в","Г","г","Д","д","Ђ","ђ","Ж","ж","З","з","И","и","Л","л","Љ","Љ","љ","Н","н","Њ","Њ","њ","П","п","Р","р","С","с","Ћ","ћ","Ч","ч","У","у","Ф","ф","Ц","ц","Ш","ш"];
-    for(var i=0;i<ss.length;i++) {
-        var tt=cyr[i];
-        latinStr=latinStr.replace(new RegExp(ss[i], "g"),tt);
-    }
-    return latinStr;
+    var map = {
+        'LJ': 'Љ', 'Lj': 'Љ', 'lj': 'љ',
+        'NJ': 'Њ', 'Nj': 'Њ', 'nj': 'њ',
+        'DŽ': 'Џ', 'Dž': 'Џ', 'dž': 'џ',
+        'A': 'А', 'a': 'а', 'B': 'Б', 'b': 'б', 'V': 'В', 'v': 'в',
+        'G': 'Г', 'g': 'г', 'D': 'Д', 'd': 'д', 'Đ': 'Ђ', 'đ': 'ђ',
+        'E': 'Е', 'e': 'е', 'Ž': 'Ж', 'ž': 'ж', 'Z': 'З', 'z': 'з',
+        'I': 'И', 'i': 'и', 'J': 'Ј', 'j': 'ј', 'K': 'К', 'k': 'к',
+        'L': 'Л', 'l': 'л', 'M': 'М', 'm': 'м', 'N': 'Н', 'n': 'н',
+        'O': 'О', 'o': 'о', 'P': 'П', 'p': 'п', 'R': 'Р', 'r': 'р',
+        'S': 'С', 's': 'с', 'T': 'Т', 't': 'т', 'Ć': 'Ћ', 'ć': 'ћ',
+        'U': 'У', 'u': 'у', 'F': 'Ф', 'f': 'ф', 'H': 'Х', 'h': 'х',
+        'C': 'Ц', 'c': 'ц', 'Č': 'Ч', 'č': 'ч', 'Š': 'Ш', 'š': 'ш'
+    };
+
+    return String(latinStr).replace(/LJ|Lj|lj|NJ|Nj|nj|DŽ|Dž|dž|[A-Za-zŽžĐđĆćČčŠš]/g, function (ch) {
+        return map[ch] || ch;
+    });
 }
 
 $(document).ready(function () {
@@ -16,6 +27,12 @@ $(document).ready(function () {
             'X-CSRF-TOKEN': window.csrf_token
         }
     });
+
+    // Pending page has no TV slide data.
+    if (typeof window.getCurrentSlide === 'undefined' || typeof window.slideIds === 'undefined') {
+        return;
+    }
+
     //console.log('Lokacija: '+window.tvLocationId);
     let  request = $.ajax({
         url: window.getWeatherData,
@@ -67,7 +84,6 @@ $(document).ready(function () {
     getWeather();
 
     let slides = $('.mySlidesContainer');
-    let SlideText = $('body').find('.mySlidesText-container');
     
     let slideImages = [];
     let cntSlides = slides.length;
@@ -205,6 +221,95 @@ $(document).ready(function () {
     let imageFunction = [];
     let oldId = -1;
 
+    var READING_WPM = 200; // average adult reading speed (words per minute)
+    var MIN_SLIDE_DURATION = 8000;
+    var TEXT_TAIL_BUFFER = 2500;
+    var textScrollFrame = null;
+
+    function stopTextScroll() {
+        if (textScrollFrame) {
+            cancelAnimationFrame(textScrollFrame);
+            textScrollFrame = null;
+        }
+    }
+
+    /**
+     * Scroll overflowing slide text slowly upwards after an initial reading
+     * delay. Timing is derived from READING_WPM and rendered line dimensions.
+     * Returns the total slide duration in milliseconds.
+     */
+    function startTextScroll() {
+        stopTextScroll();
+
+        var el = $('body').find('.mySlidesText').get(0);
+        if (!el) {
+            return MIN_SLIDE_DURATION;
+        }
+
+        el.scrollTop = 0;
+
+        var text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        var words = text ? text.split(' ').length : 0;
+        var readingSeconds = Math.max(words * (60 / READING_WPM), 1.5);
+        var readingMs = readingSeconds * 1000;
+        var clientHeight = el.clientHeight;
+        var scrollHeight = el.scrollHeight;
+        var maxScroll = Math.max(0, scrollHeight - clientHeight);
+
+        if (maxScroll < 4) {
+            return Math.max(MIN_SLIDE_DURATION, readingMs + TEXT_TAIL_BUFFER);
+        }
+
+        var computed = window.getComputedStyle(el);
+        var fontSize = parseFloat(computed.fontSize) || 16;
+        var lineHeight = parseFloat(computed.lineHeight);
+        if (!lineHeight || isNaN(lineHeight)) {
+            lineHeight = fontSize * 1.5;
+        }
+
+        var width = el.clientWidth || 400;
+        var charsPerLine = Math.max(18, width / (fontSize * 0.52));
+        var wordsPerLine = Math.max(3, charsPerLine / 6.2);
+        var secondsPerLine = (wordsPerLine / READING_WPM) * 60;
+        var pxPerSecond = lineHeight / Math.max(secondsPerLine, 0.8);
+        pxPerSecond = Math.min(Math.max(pxPerSecond, 4), 30);
+
+        var scrollDuration = (maxScroll / pxPerSecond) * 1000;
+        var visibleFraction = Math.min(1, clientHeight / Math.max(scrollHeight, 1));
+        var initialDelay = Math.min(Math.max(readingMs * visibleFraction + 1000, 2500), 15000);
+
+        var startTime = null;
+
+        function step(timestamp) {
+            if (!el.isConnected) {
+                textScrollFrame = null;
+                return;
+            }
+
+            if (startTime === null) {
+                startTime = timestamp;
+            }
+
+            var elapsed = timestamp - startTime;
+
+            if (elapsed >= initialDelay) {
+                var scrollElapsed = Math.min(elapsed - initialDelay, scrollDuration);
+                el.scrollTop = Math.min(maxScroll, (scrollElapsed / 1000) * pxPerSecond);
+
+                if (scrollElapsed >= scrollDuration) {
+                    textScrollFrame = null;
+                    return;
+                }
+            }
+
+            textScrollFrame = requestAnimationFrame(step);
+        }
+
+        textScrollFrame = requestAnimationFrame(step);
+
+        return initialDelay + scrollDuration + TEXT_TAIL_BUFFER;
+    }
+
     function startSlideShow(slideId) {
         let crrSlideId = 0;
         let slideImageTime = 2000;
@@ -227,7 +332,6 @@ $(document).ready(function () {
             dataType: 'json',
             success: function(result){ 
                 //console.log(result);
-                let timeToRead = 5000;
                 let slideTitle = result[0].slide_title;
                 let slideContent = nl2br(result[0].slide_content);
                 let permalink = result[0].permalink;
@@ -242,61 +346,36 @@ $(document).ready(function () {
                         correctLevel: QRCode.CorrectLevel.H,
                     });
                 }
-                //$('body').find('.qrcode').html(qrcode);
                 $('body').find('.slideTitle').html(slideTitle);
-                //console.log('slideTitle: '+slideTitle.length);
                 $('body').find('.slideContent').html(slideContent);
                 slideImages = result[0].slide_images;
-                //console.log(slideImages);
                 let slideImagesCnt = slideImages.length;
-                let contentLen = slideContent.length;
-                if(contentLen != 0) { 
-                    let geeks1 = removeTags(slideContent);    
-                    let trim = geeks1.trim();
-                    let geek = trim.split(" ");
-                    timeToRead = (geek.length/238)*60*600;
-                }
-                if(timeToRead < 5000) {
-                    timeToRead = 5000;  
-                }
-                //console.log('timeToRead: '+timeToRead);
-                
+
                 if(slideImagesCnt > 0) {
-                    //console.log('slideImagesCnt: '+slideImagesCnt);
                     newId = slideId;
-                    //console.log('newId: '+newId+' oldId: '+oldId);
                     if(oldId != newId) {
                             clearTimeout(timeoutId[oldId]);
                             currImage = 0;
                             startSlideImages(slideImages, slideImagesCnt, newId, true);
                             oldId = newId;
                     }
-                               
                 } else {
                     clearTimeout(timeoutId[oldId]);
                     oldId = slideId;
                     $('.slide-images').html('<img src="'+imgPath+'/logo_b.png" style="position:absolute;width:100%;height:100%;object-fit:contain;">');
                 }
+
+                var slideDuration = startTextScroll();
+
                 setTimeout(function () {
-                    setTimeout(function () {
-                        SlideText.animate({
-                            scrollTop: SlideText.prop("scrollHeight")
-                        }, timeToRead);
-                    });
-                    setTimeout(function () {
-                        //console.log('slideArrCnt in slide: '+slideArrCnt);
-                        //console.log(slideId);
-                        slideId++;
-                        let crrSlideId = slideId+1;
-                        //console.log('crrSlideId: '+crrSlideId);
-                        
-                        if(slideArrCnt < crrSlideId) {
-                            slideId = 0;
-                        }
-                        startSlideShow(slideId);   
-                        
-                    }, timeToRead+5000);
-                }, 5000);
+                    slideId++;
+                    let crrSlideId = slideId+1;
+
+                    if(slideArrCnt < crrSlideId) {
+                        slideId = 0;
+                    }
+                    startSlideShow(slideId);
+                }, slideDuration);
             }
         });
     }
