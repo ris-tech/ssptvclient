@@ -3,6 +3,10 @@
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 
+// PHP 8.4+: Laravel 10 / Vendor-Code nutzt implizit nullable Parameter (E_DEPRECATED).
+// Diese Hinweise sind harmlos – ausblenden, damit sie nicht im Output erscheinen.
+error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
+
 define('LARAVEL_START', microtime(true));
 
 /*

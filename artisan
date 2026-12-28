@@ -1,6 +1,10 @@
 #!/usr/bin/env php
 <?php
 
+// PHP 8.4+: Laravel 10 / Vendor-Code nutzt implizit nullable Parameter (E_DEPRECATED).
+// Diese Hinweise sind harmlos – ausblenden, damit CLI-/Scheduler-Ausgaben sauber bleiben.
+error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
+
 define('LARAVEL_START', microtime(true));
 
 /*
