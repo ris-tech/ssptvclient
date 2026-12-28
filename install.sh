@@ -360,6 +360,43 @@ supervisorctl reread >/dev/null
 supervisorctl update >/dev/null
 
 ###############################################################################
+# 10b. X11 erzwingen (Wayland deaktivieren – nötig für unclutter/xset im Kiosk)
+###############################################################################
+info "Erzwinge X11-Session (Wayland deaktivieren) ..."
+X11_HANDLED=0
+
+# GDM / GDM3 (Ubuntu, Debian/GNOME)
+for GDM_CONF in /etc/gdm3/custom.conf /etc/gdm/custom.conf; do
+    [[ -f "$GDM_CONF" ]] || continue
+    if grep -q 'WaylandEnable' "$GDM_CONF"; then
+        # bestehende Zeile (auch auskommentiert) auf false setzen
+        sed -i -E 's|^[[:space:]]*#?[[:space:]]*WaylandEnable.*|WaylandEnable=false|' "$GDM_CONF"
+    elif grep -q '^\[daemon\]' "$GDM_CONF"; then
+        # direkt nach [daemon] einfügen
+        awk 'BEGIN{done=0} {print} /^\[daemon\]/ && !done {print "WaylandEnable=false"; done=1}' "$GDM_CONF" > "${GDM_CONF}.tmp" \
+            && mv "${GDM_CONF}.tmp" "$GDM_CONF"
+    else
+        printf '\n[daemon]\nWaylandEnable=false\n' >> "$GDM_CONF"
+    fi
+    info "GDM: Wayland deaktiviert ($GDM_CONF)."
+    X11_HANDLED=1
+done
+
+# Raspberry Pi OS (Bookworm+): X11 über raspi-config setzen
+if command -v raspi-config >/dev/null 2>&1; then
+    if raspi-config nonint do_wayland W2 >/dev/null 2>&1; then
+        info "Raspberry Pi OS: X11 als Standard-Session gesetzt (raspi-config)."
+        X11_HANDLED=1
+    fi
+fi
+
+if [[ "$X11_HANDLED" -eq 0 ]]; then
+    warn "Keine automatische X11-Umstellung gefunden – ggf. Wayland manuell deaktivieren."
+else
+    warn "X11-Umstellung wird erst nach einem Neustart aktiv."
+fi
+
+###############################################################################
 # 11. Chromium: Autostart im Kiosk-Modus
 ###############################################################################
 info "Richte Chromium-Kiosk-Autostart ein ..."
