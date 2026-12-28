@@ -6,6 +6,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use App\Support\AppVersion;
 
 class SspUpdate extends Command
 {
@@ -43,6 +44,9 @@ class SspUpdate extends Command
 
     /** Gemeldete Update-Schritte für die zentrale Übersicht. */
     protected array $steps = [];
+
+    /** Zeitpunkt, ab dem der Maintenance-Modus aktiv ist (für Mindestdauer). */
+    protected ?int $maintenanceStartedAt = null;
 
     public function __construct()
     {
@@ -138,6 +142,7 @@ class SspUpdate extends Command
             throw new \RuntimeException('git pull fehlgeschlagen: '.$pull['output']);
         }
         $this->pushStep('Код ажуриран (git pull)');
+        AppVersion::refresh();
 
         // 5. Composer – nur wenn composer.json/composer.lock geändert wurde
         if (preg_match('/composer\.(json|lock)/', $diff)) {
@@ -222,6 +227,7 @@ class SspUpdate extends Command
     {
         File::ensureDirectoryExists(storage_path('framework'));
         File::put($this->maintenanceFile, (string) time());
+        $this->maintenanceStartedAt = time();
         $this->line('<fg=yellow>Maintenance-Modus aktiv (Wartungs-Screen).</>');
     }
 
@@ -230,6 +236,17 @@ class SspUpdate extends Command
      */
     protected function endMaintenance(): void
     {
+        // Mindestdauer sicherstellen, damit der Client den Wartungs-Screen beim
+        // Polling garantiert erfasst (auch bei sehr schnellen Updates).
+        $minSeconds = 10;
+        if ($this->maintenanceStartedAt !== null) {
+            $elapsed = time() - $this->maintenanceStartedAt;
+            if ($elapsed < $minSeconds) {
+                sleep($minSeconds - $elapsed);
+            }
+            $this->maintenanceStartedAt = null;
+        }
+
         File::delete($this->maintenanceFile);
         $this->line('<fg=green>Maintenance-Modus beendet.</>');
     }

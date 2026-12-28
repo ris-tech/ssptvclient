@@ -75,6 +75,7 @@ class ViewTvController extends Controller
     {
         return response()->json([
             'maintenance' => file_exists(storage_path('framework/update-in-progress')),
+            'version' => \App\Support\AppVersion::current(),
         ]);
     }
 

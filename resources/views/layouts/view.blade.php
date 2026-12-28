@@ -27,6 +27,7 @@
         window.getUpdatedData = '{{route("getUpdatedData")}}';
         window.maintenanceUrl = '{{route("maintenance")}}';
         window.imgPath = "{{asset('assets/img')}}";
+        window.appVersion = '{{ \App\Support\AppVersion::current() }}';
     </script>
 </head>
 <body class="m-0 p-0">

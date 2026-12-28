@@ -5,6 +5,9 @@
 /public/hot
 /public/storage
 /storage/*.key
+/storage/framework/app-version
+/storage/framework/update.lock
+/storage/framework/update-in-progress
 /vendor
 .env.backup
 .env.production

@@ -114,6 +114,15 @@ $(document).ready(function () {
     }
 
     let currentlyInMaintenance = false;
+    let reloadingForUpdate = false;
+
+    function reloadWithoutCache(){
+        if(reloadingForUpdate) return;
+        reloadingForUpdate = true;
+        const url = new URL(window.location.href);
+        url.searchParams.set('_u', Date.now());
+        window.location.replace(url.toString());
+    }
 
     function chkMaintenance(){
         if(navigator.onLine) {
@@ -123,18 +132,29 @@ $(document).ready(function () {
                 dataType: 'json',
                 success: function(result){
                     const inMaint = (result && result.maintenance === true);
-                    if(inMaint && !currentlyInMaintenance) {
-                        currentlyInMaintenance = true;
-                        $('.maintenanceOverlay').fadeIn(200);
-                    } else if(!inMaint && currentlyInMaintenance) {
-                        window.location.reload();
+                    const versionChanged = !!(result && result.version && window.appVersion && result.version !== window.appVersion);
+
+                    if(inMaint) {
+                        if(!currentlyInMaintenance) {
+                            currentlyInMaintenance = true;
+                            $('.maintenanceOverlay').fadeIn(200);
+                        }
+                    } else if(currentlyInMaintenance || versionChanged) {
+                        // Update beendet (oder neue Version) → Overlay zeigen, dann ohne Cache neu laden
+                        if(!currentlyInMaintenance) {
+                            currentlyInMaintenance = true;
+                            $('.maintenanceOverlay').fadeIn(200);
+                        }
+                        setTimeout(reloadWithoutCache, 1200);
                     }
                 }
             });
         }
-        setTimeout(() => {
-            chkMaintenance();
-        }, 8000);
+        if(!reloadingForUpdate) {
+            setTimeout(() => {
+                chkMaintenance();
+            }, 5000);
+        }
     }
 
     function chkNewData(){
