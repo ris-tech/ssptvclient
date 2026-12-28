@@ -23,7 +23,7 @@
 
         <div class="tv-stage-ticker">
             <div class="tv-ticker">
-                <span class="tv-ticker-label"><i class="bi bi-info-circle-fill"></i> Info</span>
+                <span class="tv-ticker-label"><i class="bi bi-info-circle-fill"></i> Инфо</span>
                 <div class="tv-ticker-marquee">
                     <marquee>
                         @if ($tv_marquee != NULL)

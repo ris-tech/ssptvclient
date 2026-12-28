@@ -5,8 +5,8 @@
         <div class="pending-icon">
             <i class="bi bi-database-fill-gear"></i>
         </div>
-        <h1>Podaci se preuzimaju</h1>
-        <p>Molimo sačekajte – sadržaj za ovaj ekran se trenutno preuzima.</p>
+        <h1>Подаци се преузимају</h1>
+        <p>Молимо сачекајте – садржај за овај екран се тренутно преузима.</p>
         <div class="progress" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
             <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 100%"></div>
         </div>

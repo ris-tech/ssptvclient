@@ -4,6 +4,8 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class SspUpdate extends Command
 {
@@ -39,6 +41,9 @@ class SspUpdate extends Command
     protected string $maintenanceFile;
     protected string $basePath;
 
+    /** Gemeldete Update-Schritte für die zentrale Übersicht. */
+    protected array $steps = [];
+
     public function __construct()
     {
         parent::__construct();
@@ -60,6 +65,8 @@ class SspUpdate extends Command
 
             if ($age < $this->stuckTimeout) {
                 $this->warn('Ein Update läuft bereits – überspringe.');
+                $this->report('idle', 'Ажурирање већ траје – прескачем.');
+
                 return 0;
             }
 
@@ -73,8 +80,11 @@ class SspUpdate extends Command
             return $this->runUpdate();
         } catch (\Throwable $e) {
             $this->error('Update fehlgeschlagen: '.$e->getMessage());
+            $this->pushStep('Грешка: '.$e->getMessage());
+            $this->report('failed', 'Ажурирање није успело: '.$e->getMessage());
             $this->endMaintenance();
             $this->call('optimize:clear');
+
             return 1;
         } finally {
             File::delete($this->lockFile);
@@ -86,12 +96,18 @@ class SspUpdate extends Command
      */
     protected function runUpdate(): int
     {
+        $this->steps = [];
         $this->info('Prüfe auf Updates (Branch: '.$this->branch.') …');
+        $this->pushStep('Провера GitHub-а (грана '.$this->branch.')');
+        $this->report('checking', 'Провера нових измена …');
 
         // 2. GitHub prüfen (fetch)
         $fetch = $this->shell('git fetch origin '.escapeshellarg($this->branch));
         if ($fetch['code'] !== 0) {
             $this->warn('git fetch fehlgeschlagen (offline?) – überspringe.');
+            $this->pushStep('git fetch није успео (offline?)');
+            $this->report('failed', 'Нема интернета или „git fetch“ није успео.');
+
             return 0;
         }
 
@@ -100,6 +116,9 @@ class SspUpdate extends Command
 
         if ($local === $remote) {
             $this->info('Keine neuen Änderungen auf GitHub.');
+            $this->pushStep('Нема нових измена');
+            $this->report('success', 'Нема нових измена – систем је ажурниран.');
+
             return 0;
         }
 
@@ -108,6 +127,7 @@ class SspUpdate extends Command
 
         // 3. Maintenance an (Frontend zeigt Wartungs-Overlay)
         $this->startMaintenance();
+        $this->report('updating', 'Ажурирање је у току …');
 
         // 4. Pull (sauberer Sync auf origin/main)
         $this->info('Änderungen gefunden – aktualisiere …');
@@ -115,6 +135,7 @@ class SspUpdate extends Command
         if ($pull['code'] !== 0) {
             throw new \RuntimeException('git pull fehlgeschlagen: '.$pull['output']);
         }
+        $this->pushStep('Код ажуриран (git pull)');
 
         // 5. Composer – nur wenn composer.json/composer.lock geändert wurde
         if (preg_match('/composer\.(json|lock)/', $diff)) {
@@ -127,6 +148,7 @@ class SspUpdate extends Command
             if ($c['code'] !== 0) {
                 throw new \RuntimeException('composer install fehlgeschlagen');
             }
+            $this->pushStep('Composer зависимости инсталиране');
         }
 
         // 6. npm – nur wenn package.json/package-lock.json geändert wurde
@@ -136,21 +158,59 @@ class SspUpdate extends Command
             if ($n['code'] !== 0) {
                 throw new \RuntimeException('npm install fehlgeschlagen');
             }
+            $this->pushStep('npm зависимости инсталиране');
         }
 
         // 7. Datenbank-Migrationen
         $this->info('Führe Migrationen aus …');
         $this->call('migrate', ['--force' => true]);
+        $this->pushStep('Миграције извршене');
 
         // 8. Cache leeren
         $this->info('Leere Cache …');
         $this->call('optimize:clear');
+        $this->pushStep('Кеш очишћен');
 
         // 9. Maintenance beenden → Frontend lädt neu
         $this->endMaintenance();
         $this->info('Update erfolgreich abgeschlossen.');
+        $this->report('success', 'Ажурирање успешно завршено.');
 
         return 0;
+    }
+
+    protected function pushStep(string $step): void
+    {
+        $this->steps[] = $step;
+    }
+
+    /**
+     * Update-Status an den zentralen Server (muptv) melden.
+     */
+    protected function report(string $status, string $message): void
+    {
+        $url = rtrim((string) config('ssptvconfig.APP_SERVER_URL'), '/').'/api/update/report';
+        $token = (string) config('ssptvconfig.REPORT_TOKEN');
+
+        if ($token === '') {
+            return;
+        }
+
+        try {
+            Http::timeout(10)
+                ->withToken($token)
+                ->post($url, [
+                    'client' => (string) config('ssptvconfig.APP_SSP_URL'),
+                    'client_name' => (string) config('ssptvconfig.APP_SSP_URL'),
+                    'status' => $status,
+                    'message' => $message,
+                    'commit' => trim((string) @shell_exec('git -C '.escapeshellarg($this->basePath).' rev-parse HEAD')),
+                    'branch' => $this->branch,
+                    'steps' => $this->steps,
+                ]);
+        } catch (\Throwable $e) {
+            Log::error('Update-Report fehlgeschlagen: '.$e->getMessage());
+        }
     }
 
     /**

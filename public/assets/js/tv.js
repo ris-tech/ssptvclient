@@ -42,7 +42,7 @@ $(document).ready(function () {
         dataType: 'json',
         success: function(result){   
             if (result == null || typeof result.vremetext === "undefined") {
-                $('.weather-desc').html(latinToCyrillic('Nema podataka'));
+                $('.weather-desc').html(latinToCyrillic('Нема података'));
             } else {
                 $('.weather-desc').html(latinToCyrillic(result.vremetext));  
                 $('.weather-degreece').html(result.stepeni+' C°');  
@@ -65,7 +65,7 @@ $(document).ready(function () {
             dataType: 'json',
             success: function(result){   
                 if (result == null || typeof result.vremetext === "undefined") {
-                    $('.weather-desc').html(latinToCyrillic('Nema podataka'));
+                    $('.weather-desc').html(latinToCyrillic('Нема података'));
                 } else {
                     $('.weather-desc').html(latinToCyrillic(result.vremetext));  
                     $('.weather-degreece').html(result.stepeni+' C°');  
