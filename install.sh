@@ -120,6 +120,14 @@ if ! DEBIAN_FRONTEND=noninteractive apt-get install -y chromium-browser 2>/dev/n
     fi
 fi
 
+info "Installiere unclutter (Mauszeiger ausblenden) ..."
+DEBIAN_FRONTEND=noninteractive apt-get install -y unclutter \
+    || warn "unclutter konnte nicht installiert werden – Mauszeiger bleibt ggf. sichtbar."
+
+info "Installiere cec-utils (HDMI-CEC) ..."
+DEBIAN_FRONTEND=noninteractive apt-get install -y cec-utils \
+    || warn "cec-utils konnte nicht installiert werden – TV-Autostart per HDMI-CEC nicht möglich."
+
 ###############################################################################
 # 3. Composer installieren (falls fehlend)
 ###############################################################################
@@ -329,6 +337,12 @@ xset s off 2>/dev/null || true
 xset -dpms 2>/dev/null || true
 xset s noblank 2>/dev/null || true
 
+# Mauszeiger nach kurzer Inaktivität ausblenden
+if command -v unclutter >/dev/null 2>&1; then
+    pkill -x unclutter 2>/dev/null || true
+    unclutter -idle 0.5 -root &
+fi
+
 # Verfügbaren Browser ermitteln (per Name oder absolutem Pfad)
 BROWSER=""
 for B in chromium-browser chromium google-chrome; do
@@ -388,6 +402,39 @@ Comment=SSP TV Client im Kiosk-Modus
 Exec=/opt/ssptvclient/kiosk.sh
 X-GNOME-Autostart-enabled=true
 DESKTOP
+
+###############################################################################
+# 12. HDMI-CEC: TV jede Minute einschalten
+###############################################################################
+if command -v cec-client >/dev/null 2>&1; then
+    info "Richte HDMI-CEC-Autostart ein (TV an, jede Minute) ..."
+    cat > /etc/systemd/system/ssptv-cec.service <<'CECSERVICE'
+[Unit]
+Description=SSP TV Client - TV per HDMI-CEC einschalten
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c "echo 'on 0' | cec-client -s -d 1"
+CECSERVICE
+
+    cat > /etc/systemd/system/ssptv-cec.timer <<'CECTIMER'
+[Unit]
+Description=SSP TV Client - HDMI-CEC jede Minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+CECTIMER
+
+    systemctl daemon-reload
+    systemctl enable --now ssptv-cec.timer
+else
+    warn "cec-client nicht gefunden – HDMI-CEC-Autostart wird übersprungen."
+fi
 
 ###############################################################################
 # Fertig
