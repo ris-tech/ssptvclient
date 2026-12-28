@@ -28,6 +28,10 @@ DB_NAME="ssptvclient"
 DB_USER="dbadm"
 CENTRAL_SERVER="https://muptv.ris-tech.de"   # zentraler CMS-Server
 
+# Verschlüsselte Tokens (CLIENT_REPORT_TOKEN + WEATHER_API_KEY), AES-256-CBC/PBKDF2.
+# Werden bei der Installation mit dem abgefragten Passwort entschlüsselt.
+TOKENS_ENC="U2FsdGVkX19+3EstI4On0jo9Ly4uPzfDk8azkFenLD1GRSjBLcxYzGHV0z0NC0tWSe1pXMcgHz5q7D0wupF8jk0JwiFEm7hQWlNCTnNNDL0NDcUZ0cWcGncqs3h4ZrBhCLdUim0ksXVwOKQ8mdr1wHF/W8njm89m56Swljlu8GhU37r5QUeaFdPq60wyD03Dpee7TdYTRdr+OQgUGfFaxw=="
+
 # Farben für die Ausgabe
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -62,10 +66,6 @@ while [[ -z "${SSP_URL:-}" ]]; do
 done
 info "Konfigurierter Standort: ${SSP_URL}"
 
-echo
-read -r -p "Report-Token für muptv /updates (optional, Enter = leer): " REPORT_TOKEN || true
-REPORT_TOKEN="$(echo "${REPORT_TOKEN:-}" | xargs)"
-
 ###############################################################################
 # 2. System-Updates & Pakete
 ###############################################################################
@@ -74,7 +74,7 @@ apt-get update -y
 
 info "Installiere Systempakete (Apache, MariaDB, Node, Supervisor, Git) ..."
 DEBIAN_FRONTEND=noninteractive apt-get install -y \
-    git curl wget unzip ca-certificates gnupg lsb-release \
+    git curl wget unzip ca-certificates gnupg lsb-release openssl \
     apache2 \
     mariadb-server mariadb-client \
     supervisor \
@@ -191,6 +191,25 @@ fi
 # Zufälliges DB-Passwort generieren (nur Hex-Zeichen, shell-sicher)
 DB_PASS="$(openssl rand -hex 16)"
 
+# Tokens per Passwort entschlüsseln (AES-256-CBC/PBKDF2)
+TOKEN_PLAIN=""
+REPORT_TOKEN=""
+WEATHER_API_KEY=""
+echo
+read -r -s -p "Passwort zum Entschlüsseln der Tokens: " TOKEN_PASSWORD || true
+echo
+if [[ -n "${TOKEN_PASSWORD:-}" && -n "${TOKENS_ENC:-}" ]]; then
+    TOKEN_PLAIN="$(printf '%s' "$TOKENS_ENC" | openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -md sha256 -base64 -A -pass "pass:${TOKEN_PASSWORD}" 2>/dev/null || true)"
+fi
+if [[ "$TOKEN_PLAIN" == SSPTOKENS1* ]]; then
+    REPORT_TOKEN="$(printf '%s' "$TOKEN_PLAIN" | tr '|' '\n' | sed -n 's/^CLIENT_REPORT_TOKEN=//p' | head -1)"
+    WEATHER_API_KEY="$(printf '%s' "$TOKEN_PLAIN" | tr '|' '\n' | sed -n 's/^WEATHER_API_KEY=//p' | head -1)"
+    info "Tokens erfolgreich entschlüsselt."
+else
+    TOKEN_PLAIN=""
+    warn "Passwort falsch oder übersprungen – Tokens werden nicht gesetzt."
+fi
+
 sed -i \
     -e "s|^APP_URL=.*|APP_URL=http://localhost|" \
     -e "s|^APP_SSP_URL=.*|APP_SSP_URL=${SSP_URL}|" \
@@ -200,9 +219,17 @@ sed -i \
     -e "s|^DB_DATABASE=.*|DB_DATABASE=${DB_NAME}|" \
     -e "s|^DB_USERNAME=.*|DB_USERNAME=${DB_USER}|" \
     -e "s|^DB_PASSWORD=.*|DB_PASSWORD=${DB_PASS}|" \
-    -e "s|^CLIENT_REPORT_TOKEN=.*|CLIENT_REPORT_TOKEN=${REPORT_TOKEN}|" \
     .env
-grep -q '^CLIENT_REPORT_TOKEN=' .env || echo "CLIENT_REPORT_TOKEN=${REPORT_TOKEN}" >> .env
+
+# Entschlüsselte Tokens in die .env schreiben (nur bei gültigem Passwort)
+if [[ -n "${TOKEN_PLAIN:-}" ]]; then
+    sed -i \
+        -e "s|^CLIENT_REPORT_TOKEN=.*|CLIENT_REPORT_TOKEN=${REPORT_TOKEN}|" \
+        -e "s|^WEATHER_API_KEY=.*|WEATHER_API_KEY=${WEATHER_API_KEY}|" \
+        .env
+    grep -q '^CLIENT_REPORT_TOKEN=' .env || echo "CLIENT_REPORT_TOKEN=${REPORT_TOKEN}" >> .env
+    grep -q '^WEATHER_API_KEY=' .env || echo "WEATHER_API_KEY=${WEATHER_API_KEY}" >> .env
+fi
 
 # Config ist env()-basiert (siehe unten): diese Datei zur Sicherheit neu schreiben,
 # damit die Location zuverlässig aus der .env kommt (unabhängig vom Git-Stand).
