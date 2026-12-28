@@ -232,6 +232,10 @@ chown -R www-data:www-data "$APP_DIR"
 chmod -R ug+rwX "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
 chmod -R ug+rwX "$APP_DIR/public/assets/img/uploads" 2>/dev/null || true
 
+# Git soll dem www-data-Nutzer das Repo anvertrauen (verhindert "dubious ownership")
+git config --system --get-all safe.directory 2>/dev/null | grep -qxF "$APP_DIR" \
+    || git config --system --add safe.directory "$APP_DIR"
+
 ###############################################################################
 # 9. Apache: Host "www.ssptvclient" → public/ Verzeichnis
 ###############################################################################

@@ -102,17 +102,19 @@ class SspUpdate extends Command
         $this->report('checking', 'Провера нових измена …');
 
         // 2. GitHub prüfen (fetch)
-        $fetch = $this->shell('git fetch origin '.escapeshellarg($this->branch));
+        $fetch = $this->shell("git -c safe.directory='*' fetch origin ".escapeshellarg($this->branch));
         if ($fetch['code'] !== 0) {
-            $this->warn('git fetch fehlgeschlagen (offline?) – überspringe.');
-            $this->pushStep('git fetch није успео (offline?)');
-            $this->report('failed', 'Нема интернета или „git fetch“ није успео.');
+            $this->warn('git fetch fehlgeschlagen – überspringe.');
+            $this->line('  '.$fetch['output']);
+            Log::warning('ssp:update git fetch fehlgeschlagen: '.$fetch['output']);
+            $this->pushStep('git fetch није успео');
+            $this->report('failed', '„git fetch“ није успео: '.mb_substr($fetch['output'], 0, 200));
 
             return 0;
         }
 
-        $local = trim((string) @shell_exec('git -C '.escapeshellarg($this->basePath).' rev-parse HEAD'));
-        $remote = trim((string) @shell_exec('git -C '.escapeshellarg($this->basePath).' rev-parse origin/'.$this->branch));
+        $local = trim((string) @shell_exec("git -c safe.directory='*' -C ".escapeshellarg($this->basePath).' rev-parse HEAD 2>/dev/null'));
+        $remote = trim((string) @shell_exec("git -c safe.directory='*' -C ".escapeshellarg($this->basePath).' rev-parse origin/'.$this->branch.' 2>/dev/null'));
 
         if ($local === $remote) {
             $this->info('Keine neuen Änderungen auf GitHub.');
@@ -123,7 +125,7 @@ class SspUpdate extends Command
         }
 
         // Welche Dateien ändern sich (entscheidet über composer/npm)
-        $diff = (string) @shell_exec('git -C '.escapeshellarg($this->basePath).' diff --name-only HEAD origin/'.$this->branch);
+        $diff = (string) @shell_exec("git -c safe.directory='*' -C ".escapeshellarg($this->basePath).' diff --name-only HEAD origin/'.$this->branch.' 2>/dev/null');
 
         // 3. Maintenance an (Frontend zeigt Wartungs-Overlay)
         $this->startMaintenance();
@@ -131,7 +133,7 @@ class SspUpdate extends Command
 
         // 4. Pull (sauberer Sync auf origin/main)
         $this->info('Änderungen gefunden – aktualisiere …');
-        $pull = $this->shell('git fetch origin '.escapeshellarg($this->branch).' && git reset --hard origin/'.$this->branch);
+        $pull = $this->shell("git -c safe.directory='*' fetch origin ".escapeshellarg($this->branch)." && git -c safe.directory='*' reset --hard origin/".$this->branch);
         if ($pull['code'] !== 0) {
             throw new \RuntimeException('git pull fehlgeschlagen: '.$pull['output']);
         }
@@ -204,7 +206,7 @@ class SspUpdate extends Command
                     'client_name' => (string) config('ssptvconfig.APP_SSP_URL'),
                     'status' => $status,
                     'message' => $message,
-                    'commit' => trim((string) @shell_exec('git -C '.escapeshellarg($this->basePath).' rev-parse HEAD')),
+                    'commit' => trim((string) @shell_exec("git -c safe.directory='*' -C ".escapeshellarg($this->basePath).' rev-parse HEAD 2>/dev/null')),
                     'branch' => $this->branch,
                     'steps' => $this->steps,
                 ]);
@@ -241,7 +243,7 @@ class SspUpdate extends Command
     {
         $output = [];
         $code = 0;
-        exec('cd '.escapeshellarg($this->basePath).' && '.$command.' 2>&1', $output, $code);
+        exec('cd '.escapeshellarg($this->basePath).' && export GIT_TERMINAL_PROMPT=0; '.$command.' 2>&1', $output, $code);
 
         return ['code' => $code, 'output' => trim(implode("\n", $output))];
     }
