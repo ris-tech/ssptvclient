@@ -204,7 +204,7 @@ class SspUpdate extends Command
         }
 
         try {
-            Http::timeout(10)
+            $response = Http::timeout(10)
                 ->withToken($token)
                 ->post($url, [
                     'client' => (string) config('ssptvconfig.APP_SSP_URL'),
@@ -212,9 +212,15 @@ class SspUpdate extends Command
                     'status' => $status,
                     'message' => $message,
                     'commit' => trim((string) @shell_exec("git -c safe.directory='*' -C ".escapeshellarg($this->basePath).' rev-parse HEAD 2>/dev/null')),
+                    'version' => AppVersion::current(),
                     'branch' => $this->branch,
                     'steps' => $this->steps,
                 ]);
+
+            if ($response->failed()) {
+                Log::warning('Update-Report abgelehnt (HTTP '.$response->status().'): '.mb_substr($response->body(), 0, 300));
+                $this->warn('Update-Report an muptv fehlgeschlagen (HTTP '.$response->status().').');
+            }
         } catch (\Throwable $e) {
             Log::error('Update-Report fehlgeschlagen: '.$e->getMessage());
         }

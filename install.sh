@@ -62,6 +62,10 @@ while [[ -z "${SSP_URL:-}" ]]; do
 done
 info "Konfigurierter Standort: ${SSP_URL}"
 
+echo
+read -r -p "Report-Token für muptv /updates (optional, Enter = leer): " REPORT_TOKEN || true
+REPORT_TOKEN="$(echo "${REPORT_TOKEN:-}" | xargs)"
+
 ###############################################################################
 # 2. System-Updates & Pakete
 ###############################################################################
@@ -196,7 +200,9 @@ sed -i \
     -e "s|^DB_DATABASE=.*|DB_DATABASE=${DB_NAME}|" \
     -e "s|^DB_USERNAME=.*|DB_USERNAME=${DB_USER}|" \
     -e "s|^DB_PASSWORD=.*|DB_PASSWORD=${DB_PASS}|" \
+    -e "s|^CLIENT_REPORT_TOKEN=.*|CLIENT_REPORT_TOKEN=${REPORT_TOKEN}|" \
     .env
+grep -q '^CLIENT_REPORT_TOKEN=' .env || echo "CLIENT_REPORT_TOKEN=${REPORT_TOKEN}" >> .env
 
 # Config ist env()-basiert (siehe unten): diese Datei zur Sicherheit neu schreiben,
 # damit die Location zuverlässig aus der .env kommt (unabhängig vom Git-Stand).
@@ -207,6 +213,7 @@ return [
     'APP_SSP_URL' => env('APP_SSP_URL'),
     'APP_SERVER_URL' => env('APP_SERVER_URL'),
     'WEATHER_API_KEY' => env('WEATHER_API_KEY'),
+    'REPORT_TOKEN' => env('CLIENT_REPORT_TOKEN'),
 ];
 PHP
 
